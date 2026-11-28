@@ -1,9 +1,10 @@
 # xone (xOneRS) execution client: https://xone.sh
-# Wraps the published binary-only image. Select a version with --client xone_<tag>.
-ARG baseimage=docker.io/xonesh/xone
-ARG tag=latest
+# Wraps the published linux/amd64 binary-only image. Default is the digest
+# for tags 0.2.9, fd9ba240, and latest. There is no arm64 image.
+# Source: https://github.com/xOneSH/xone-rs
+ARG baseimage=docker.io/xonesh/xone@sha256:39444ddd54806ee7976c4cfe4011e4c52e2bf2d1b4592f54a31a7dde7b860ae6
 
-FROM $baseimage:$tag AS builder
+FROM $baseimage AS builder
 
 FROM debian:trixie-slim
 
