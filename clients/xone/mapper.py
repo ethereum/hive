@@ -101,7 +101,7 @@ ENV_FORK = {
 
 FAR = 999_999_999
 
-# Ethereum timestamp forks -> xOneRS *Block, resolved from /chain.rlp when present.
+# Ethereum timestamp forks -> xOneRS *Block and *Time, resolved from /chain.rlp and /blocks/*.rlp when present.
 TIME_FORKS = {
     "shanghaiBlock": ("shanghaiTime", "HIVE_SHANGHAI_TIMESTAMP"),
     "cancunBlock": ("cancunTime", "HIVE_CANCUN_TIMESTAMP"),
@@ -150,22 +150,49 @@ def chain_headers(path: Path):
     return out
 
 
+def _numeric_rlp_key(path: Path):
+    """Sort key matching `ls | sort -n` on /blocks filenames."""
+    name = path.name
+    i = 0
+    while i < len(name) and name[i].isdigit():
+        i += 1
+    return (int(name[:i]) if i else float("inf"), name)
+
+
+def block_files() -> list[Path]:
+    """RLP sources for apply_time_forks: /chain.rlp, then sorted /blocks/*.rlp."""
+    paths: list[Path] = []
+    seen: set[Path] = set()
+    for p in (Path("/chain.rlp"), Path(os.environ.get("CHAIN_RLP") or "")):
+        if p.is_file():
+            resolved = p.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                paths.append(p)
+    blocks = Path("/blocks")
+    if blocks.is_dir():
+        paths.extend(sorted(blocks.glob("*.rlp"), key=_numeric_rlp_key))
+    return paths
+
+
 def apply_time_forks(cfg: dict, genesis_ts: int) -> None:
-    """Set shanghaiBlock (and later) from *Time / Hive env and /chain.rlp."""
-    chain = next(
-        (p for p in (Path("/chain.rlp"), Path(os.environ.get("CHAIN_RLP", ""))) if p.is_file()),
-        None,
-    )
-    headers = chain_headers(chain) if chain is not None else []
+    """Set shanghaiBlock/*Time (and later) from Hive env, /chain.rlp, and /blocks/*.rlp."""
+    headers: list[tuple[int, int]] = []
+    for path in block_files():
+        headers.extend(chain_headers(path))
+    headers.sort(key=lambda ht: ht[0])
     for block_key, (time_key, env_name) in TIME_FORKS.items():
-        if block_key in cfg and cfg[block_key] not in (None, ""):
-            continue
         t = env_int(env_name)
         if t is None:
             raw = cfg.get(time_key)
-            if raw in (None, ""):
-                continue
-            t = int(raw, 0) if isinstance(raw, str) else int(raw)
+            if raw not in (None, ""):
+                t = int(raw, 0) if isinstance(raw, str) else int(raw)
+        if t is not None:
+            cfg[time_key] = t
+        if block_key in cfg and cfg[block_key] not in (None, ""):
+            continue
+        if t is None:
+            continue
         if genesis_ts >= t:
             cfg[block_key] = 0
             continue
