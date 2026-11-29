@@ -97,8 +97,8 @@ if head reaches the sidechain block within the timeout, with no peers attached.
 is not the live head state), so the assertion is on the *outcome* (head reaches
 the sibling), reached by retrying newPayload + forkchoiceUpdated until VALID or a
 timeout. A client whose engine path routes a deep reorg to network sync instead
-of reconstructing locally never gets there and **fails** — that failure is the
-finding this case exists to surface, not a test defect.
+of reconstructing locally never gets there and **fails** — that failure is a
+genuine conformance gap this case exists to surface, not a test defect.
 
 ## Retry-on-SYNCING and pacing
 
@@ -120,8 +120,8 @@ Run on this framework against the EIP-8252 branches of each client:
 
 | Client | Case A (reconstruct) | Case B (engine reorg to sibling) |
 |---|---|---|
-| **go-ethereum** | ✅ | ❌ — `newPayload` drops the in-window sidechain block (`eth/catalyst/api.go`, "State not available, ignoring new payload"), and the subsequent forkchoiceUpdated routes to `BeaconSync` → `SYNCING` with no peers. geth reconstructs on an explicit rewind (Case A) but does not use the retained state to validate a reorg handed in the way a CL does. |
-| **nethermind** | ✅ | timing-sensitive — its persisted-snapshot tier is materialized by *asynchronous* per-block persistence, so the cold `newPayload` finds the fork-point state only if the tier has caught up to that depth. Under hive's compressed timeline it usually has not, so this returns `SYNCING`; in production (12s slots) the tier keeps up and the reorg completes. Hive cannot deterministically assert it. |
+| **go-ethereum** | ✅ | ✅ — the EIP-8252 branch reconstructs the in-window reorg over the engine API: `newPayload` stashes the in-window sidechain block (its parent state is recoverable within the window) and the subsequent forkchoiceUpdated rebuilds the fork-point state via `SetCanonical` → `recoverAncestors` → `triedb.Recover`, with no sync and no peers (client log: `Stashed in-window reorg block` → `Recovered head state`). geth's reverse diffs are synchronous, so this is deterministic here. (Earlier branch revisions dropped the block to `BeaconSync`; see the go-ethereum reorg-retention write-up for that gap and its fix.) |
+| **nethermind** | timing-sensitive | timing-sensitive — its persisted-snapshot tier is materialized by *asynchronous* per-block persistence, so a cold fork-point lookup (the rewind in Case A, the sidechain `newPayload` in Case B) finds the state only if the tier has caught up to that depth (`State of new head N unavailable (pruned)` → `SYNCING` otherwise). Under hive's compressed timeline it often has not; in production (12s slots) the tier keeps up and both reconstruct. Across repeated identical hive runs Case A and Case B each pass or fail independently, so hive cannot deterministically assert either — the retention logic is covered by Nethermind's own unit tests instead. |
 | **besu** | ✅ | ✅ — reconstructs+adopts the in-window reorg over the engine API (window 1024, an 896-deep roll). Bonsai writes trie logs synchronously, so this is deterministic here. |
 | reth, erigon | *not yet run* (gated) | *not yet run* (gated) |
 
@@ -165,11 +165,15 @@ independent of the active EL fork, and Shanghai keeps the payload plumbing simpl
 ## Verification status
 
 Executed against the **go-ethereum**, **nethermind** and **besu** EIP-8252 branches
-(see the results table above): all three pass Case A. On Case B, besu passes
-(synchronous trie logs), geth fails (defers the cold reorg to sync), and
-nethermind is timing-sensitive under the compressed timeline (asynchronous
-persisted tier) — it reconstructs in production but hive cannot deterministically
-assert it.
+(see the results table above). **go-ethereum** and **besu** pass both cases
+deterministically — both reconstruct synchronously (geth via reverse diffs on the
+engine path, besu via Bonsai trie logs), confirmed over repeated runs. **nethermind**
+materialises its persisted-snapshot tier *asynchronously*, so under hive's compressed
+timeline both Case A and Case B pass only intermittently (observed failing and passing
+independently across repeated identical runs, e.g. `State of new head N unavailable
+(pruned)` → `SYNCING`); it reconstructs in production, and its retention logic — the
+EIP-8252 window backstop and its floor clamp — is covered deterministically by
+Nethermind's own unit tests rather than by this simulator.
 **reth and erigon have not yet been run** (gated, long chains); their per-client depths, engine
 reorg-depth limits, and pacing needs may require tuning once exercised. The reth
 and erigon cases are gated behind `HIVE_REORG_RETENTION_LONG=1`.
