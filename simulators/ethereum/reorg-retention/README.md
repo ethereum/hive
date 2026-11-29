@@ -71,9 +71,12 @@ from retained history **without a network sync**. The reconstruction is driven
 explicitly: `engine_forkchoiceUpdated` rewinds head to the in-window *canonical*
 ancestor, which forces the client to materialize that state. With **no peers
 attached**, reaching **VALID** can only come from retained local state, which is
-the property under test. The case then completes the reorg on the reconstructed
-state (newPayload + forkchoiceUpdated to the sidechain head, head switches, an
-extension is VALID). It also checks the **beyond-window** block degrades
+the property under test. It then **reads a prefunded account's balance at that
+ancestor** (`eth_getBalance`), so the fork-point post-state must be genuinely
+served, not merely reported VALID — a client that pruned the base past this
+boundary (e.g. a chunk-aligned fold overshooting the floor) fails here. The case
+then completes the reorg on the reconstructed state (newPayload +
+forkchoiceUpdated to the sidechain head, head switches, an extension is VALID). It also checks the **beyond-window** block degrades
 gracefully: SYNCING / ACCEPTED (needs resync — allowed) or VALID (over-retained —
 fine) pass; **INVALID** or a crash fail (the client must not reject a structurally
 valid out-of-window block it cannot disprove).

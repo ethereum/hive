@@ -552,6 +552,25 @@ func (r *reorgTest) assertReconstructWithinWindow(fork typ.ExecutableData, final
 	}
 	r.t.Logf("within-window: reconstructed in-window ancestor state at %x without sync (VALID)", fork.ParentHash)
 
+	// Boundary-state read. A VALID forkchoiceUpdated proves the client accepted the
+	// rewind, but EIP-8252 requires the fork-point post-state itself to be readable
+	// from retained data — the inclusive floor. Query a prefunded account at the
+	// in-window ancestor: a client that reported VALID without actually materialising
+	// the state, or that pruned the base past this boundary (e.g. a chunk-aligned fold
+	// overshooting the floor), errors here instead of serving the balance.
+	probe := globals.TestAccounts[0].GetAddress()
+	ancestorNum := new(big.Int).SetUint64(fork.Number - 1)
+	ctxBal, cancelBal := context.WithTimeout(r.cl.TestContext, globals.RPCTimeout)
+	defer cancelBal()
+	bal, err := r.ec.BalanceAt(ctxBal, probe, ancestorNum)
+	if err != nil {
+		r.t.Fatalf("within-window: fork-point post-state not readable after reconstruction: BalanceAt(%x, block %d) failed: %v (the client reported VALID but cannot serve the retained boundary state)", probe, fork.Number-1, err)
+	}
+	if bal == nil || bal.Sign() == 0 {
+		r.t.Fatalf("within-window: fork-point post-state read returned no balance for prefunded account %x at block %d; the boundary state was not reconstructed", probe, fork.Number-1)
+	}
+	r.t.Logf("within-window: boundary post-state readable after reconstruction (balance of %x at block %d present)", probe, fork.Number-1)
+
 	// With the fork-point state now live, the sidechain block executes against it;
 	// adopt it as head to complete the reorg.
 	fcState := &api.ForkchoiceStateV1{
