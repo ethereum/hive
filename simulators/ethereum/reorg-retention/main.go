@@ -157,6 +157,25 @@ func configFor(name string) (clientConfig, bool) {
 			long:        true,
 			note:        "erigon deep-reorg-from-head under stalled finality is unverified here (erigontech/erigon#17070)",
 		}, true
+	case strings.Contains(name, "ethrex"):
+		// ethrex has no retention-floor flag. Reconstructability is physical: 128
+		// in-memory diff layers (DB_COMMIT_THRESHOLD) plus a reverse-diff journal
+		// (STATE_HISTORY), which is pruned only as finality advances. So retention is
+		// finality-relative — EIP-8252's "reconstruct any not-yet-finalized fork point"
+		// holds by construction, and under the test's pinned-low finality the journal is
+		// never pruned. --max-reorg-depth is an operator UPPER cap (default none), not a
+		// floor, so it is left unset; HIVE_REORG_RETENTION_WINDOW maps to no flag.
+		// withinDepth > 128 exercises the journal/overlay path, not just the layers. The
+		// engine path reconstructs natively: newPayload stores an in-window side block
+		// whose parent state is evicted, and the following forkchoiceUpdated installs a
+		// reverse-diff overlay to adopt it with no sync (crates/blockchain/fork_choice.rs,
+		// crates/networking/rpc/engine/payload.rs).
+		return clientConfig{
+			window:      192,
+			withinDepth: 160,
+			beyondDepth: 320,
+			note:        "ethrex retention is physical + finality-relative (128 layers + reverse-diff journal); no floor flag, --max-reorg-depth is an upper cap only",
+		}, true
 	}
 	return clientConfig{}, false
 }

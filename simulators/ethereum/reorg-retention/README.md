@@ -47,8 +47,12 @@ the client's EIP-8252 source:
 | nethermind | `--FlatDb.LongFinalityMaxReorgDepth=N` (`EnableLongFinality=true` default) | Effective backstop `max(N, MinReorgDepth + CompactSize) = max(N, 128+32=160)`. `Nethermind.State.Flat/PersistenceManager.cs:55-57`, `Nethermind.Db/FlatDbConfig.cs:58,61,62,72,73`. |
 | reth | `--prune.account-history.distance=N --prune.storage-history.distance=N` (+ `--prune.minimum-distance=N`, `--prune.block-interval=1`) | The per-segment serde (TOML) floor `MINIMUM_UNWIND_SAFE_DISTANCE = 10064` is **bypassed by the CLI**, but the pruner enforces the *same value* as a runtime minimum via `PruneSegment::min_blocks()` and errors below it **unless `--prune.minimum-distance` is also lowered**. `crates/node/core/src/args/pruning.rs` (`account_history_prune_mode`), `crates/prune/types/src/target.rs:11`, `crates/prune/types/src/mode.rs:48-71`, `crates/prune/types/src/segment.rs:65-72`. |
 | erigon | `--prune.distance=N` | No CLI floor (`db/kv/prune/distance.go` `parseDistanceNumber`). Default (full mode) `DefaultPruneDistance = 262144`. `node/cli/flags.go:87`, `db/config3/config3.go:49`. |
+| ethrex | *(none — no retention-floor flag)* | Retention is physical and finality-relative: 128 in-memory diff layers (`DB_COMMIT_THRESHOLD`, `crates/storage/store.rs:72`) plus a reverse-diff journal (`STATE_HISTORY`) pruned only as finality advances. `--max-reorg-depth` (`cmd/ethrex/cli.rs:617`) is an operator **upper cap**, not a floor; default `None` = physical ceiling. The env var maps to no flag; the test's pinned-low finality keeps the journal whole. `crates/blockchain/fork_choice.rs:16-61` (`compute_reorg_ceiling`). |
 
-The entrypoints leave the var unset-by-default, so absent it they are a no-op.
+The entrypoints leave the var unset-by-default, so absent it they are a no-op. ethrex is the
+exception by design: it has no retention-floor flag, so the var is unmapped and
+reconstructability under this test comes from the journal staying unpruned while finality is
+pinned low.
 
 ## Test geometry
 
@@ -123,6 +127,7 @@ Run on this framework against the EIP-8252 branches of each client:
 | **go-ethereum** | ✅ | ✅ — the EIP-8252 branch reconstructs the in-window reorg over the engine API: `newPayload` stashes the in-window sidechain block (its parent state is recoverable within the window) and the subsequent forkchoiceUpdated rebuilds the fork-point state via `SetCanonical` → `recoverAncestors` → `triedb.Recover`, with no sync and no peers (client log: `Stashed in-window reorg block` → `Recovered head state`). geth's reverse diffs are synchronous, so this is deterministic here. (Earlier branch revisions dropped the block to `BeaconSync`; see the go-ethereum reorg-retention write-up for that gap and its fix.) |
 | **nethermind** | timing-sensitive | timing-sensitive — its persisted-snapshot tier is materialized by *asynchronous* per-block persistence, so a cold fork-point lookup (the rewind in Case A, the sidechain `newPayload` in Case B) finds the state only if the tier has caught up to that depth (`State of new head N unavailable (pruned)` → `SYNCING` otherwise). Under hive's compressed timeline it often has not; in production (12s slots) the tier keeps up and both reconstruct. Across repeated identical hive runs Case A and Case B each pass or fail independently, so hive cannot deterministically assert either — the retention logic is covered by Nethermind's own unit tests instead. |
 | **besu** | ✅ | ✅ — reconstructs+adopts the in-window reorg over the engine API (window 1024, an 896-deep roll). Bonsai writes trie logs synchronously, so this is deterministic here. |
+| **ethrex** | ✅ | ✅ — reconstructs the in-window reorg over the engine API natively: `newPayload` stores an in-window side block whose parent state is evicted (rather than dropping it), and the following forkchoiceUpdated installs a reverse-diff overlay from the `STATE_HISTORY` journal to adopt it, with no sync and no peers. Retention is physical + finality-relative (128 in-memory layers + the journal, pruned only on finality advance); no floor flag. The journal overlay is built synchronously on demand, so this is deterministic here (both cases passed across 4 repeated runs). `crates/networking/rpc/engine/payload.rs`, `crates/blockchain/fork_choice.rs`. |
 | reth, erigon | *not yet run* (gated) | *not yet run* (gated) |
 
 Case B failing for a client is a conformance result on the hive dashboard, not a
@@ -130,7 +135,9 @@ CI gate (no CI job runs simulators against clients).
 
 Per-client depths (window / withinDepth / beyondDepth):
 go-ethereum 192 / 160 / 320, besu 1024 / 896 / 1152, nethermind 160 / 144 / 256,
-reth 10064 / 9000 / 10192, erigon 1024 / 896 / 1152.
+reth 10064 / 9000 / 10192, erigon 1024 / 896 / 1152, ethrex 192 / 160 / 320
+(ethrex has no floor flag; withinDepth 160 > 128 in-memory layers exercises the reverse-diff
+journal, as with go-ethereum).
 
 go-ethereum additionally gets `HIVE_EXPECT_DEEP_REORGS=1` (raises its Engine-API
 reorg-depth limit from 32 to 512), and erigon gets `HIVE_ENGINE_MAX_REORG_DEPTH`.
@@ -164,10 +171,14 @@ independent of the active EL fork, and Shanghai keeps the payload plumbing simpl
 
 ## Verification status
 
-Executed against the **go-ethereum**, **nethermind** and **besu** EIP-8252 branches
-(see the results table above). **go-ethereum** and **besu** pass both cases
-deterministically — both reconstruct synchronously (geth via reverse diffs on the
-engine path, besu via Bonsai trie logs), confirmed over repeated runs. **nethermind**
+Executed against the **go-ethereum**, **nethermind**, **besu** and **ethrex** EIP-8252
+branches (see the results table above). **go-ethereum**, **besu** and **ethrex** pass both
+cases deterministically — all three reconstruct synchronously (geth via pathdb reverse diffs
+on the engine path, besu via Bonsai trie logs, ethrex via a reverse-diff journal overlay built
+on demand), confirmed over repeated runs (ethrex: both cases across 4 runs). ethrex needs no
+EIP-8252 fix: its engine path already stores an in-window side block whose parent state is
+evicted and reconstructs it on the following forkchoiceUpdated, the behaviour go-ethereum had
+to be patched to add. **nethermind**
 materialises its persisted-snapshot tier *asynchronously*, so under hive's compressed
 timeline both Case A and Case B pass only intermittently (observed failing and passing
 independently across repeated identical runs, e.g. `State of new head N unavailable
