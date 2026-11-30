@@ -83,8 +83,8 @@ ALLOWED_BLOCKS = {
     "daoForkBlock",
 }
 
-# Hive env -> xOneRS config *Block. Timestamp forks have no *Block equivalent
-# and are left unset (they never activate).
+# Hive env -> xOneRS config *Block. Timestamp forks are handled by
+# apply_time_forks (TIME_FORKS below).
 ENV_FORK = {
     "homesteadBlock": "HIVE_FORK_HOMESTEAD",
     "eip150Block": "HIVE_FORK_TANGERINE",
