@@ -44,17 +44,17 @@ else
     echo "No /chain.rlp."
 fi
 if [ -d /blocks ]; then
-    mapfile -t BLOCKS < <(ls /blocks/*.rlp 2>/dev/null | sort -n)
+    # One file per block (consume-rlp writes /blocks/0001.rlp, ...). Import them
+    # one at a time in numeric order, so an invalid block does not stop the
+    # valid blocks after it.
+    mapfile -t BLOCKS < <(ls /blocks/*.rlp 2>/dev/null | sort -t/ -k3 -n)
     if [ ${#BLOCKS[@]} -eq 0 ]; then
         echo "No /blocks/*.rlp."
-    elif [ ${#BLOCKS[@]} -eq 1 ]; then
-        echo "Importing ${BLOCKS[0]}..."
-        "$XONE" "${COMMON[@]}" import "${BLOCKS[0]}"
     else
-        echo "Importing $((${#BLOCKS[@]}-1)) blocks then the last one..."
-        cat "${BLOCKS[@]:0:${#BLOCKS[@]}-1}" > /tmp/combined.rlp
-        "$XONE" "${COMMON[@]}" import /tmp/combined.rlp
-        "$XONE" "${COMMON[@]}" import "${BLOCKS[-1]}"
+        echo "Importing ${#BLOCKS[@]} block files one at a time..."
+        for b in "${BLOCKS[@]}"; do
+            "$XONE" "${COMMON[@]}" import "$b" || echo "Import of $b failed, continuing."
+        done
     fi
 fi
 set -e
