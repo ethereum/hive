@@ -58,7 +58,7 @@ FLAGS="--state.scheme=${HIVE_STATE_SCHEME:-path}"
 # Engine API reorg depth limit (--engine.maxreorgdepth, geth default 32, 0 = unlimited).
 #  - HIVE_ENGINE_MAX_REORG_DEPTH sets it explicitly (reorg conformance tests).
 #  - HIVE_EXPECT_DEEP_REORGS=1 raises it to 512 for simulators that rewind
-#    deeply, e.g. consume-enginex and reorg-retention.
+#    deeply, e.g. consume-enginex and consume-reorg.
 # The flag is recent; older geth builds don't have it, so only pass it when
 # present (a value set for a geth that can't honor it would otherwise be lost
 # silently, or abort on an unknown flag).
