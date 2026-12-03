@@ -27,6 +27,7 @@
 #  - HIVE_STATE_ROOT_FALLBACK   set to '1' to use the legacy state-root computation
 #  - HIVE_BAL_PARALLEL_DISABLED  set to '1' to disable BAL parallel execution and state roots
 #  - HIVE_SHARE_SPARSE_TRIE_WITH_BUILDER  set to '1' to share the sparse trie and execution cache with the builder
+#  - HIVE_SNAP_V2              set to 1 to enable experimental snap/2
 #
 # These flags are NOT supported by reth
 #
@@ -195,6 +196,10 @@ if [ "${HIVE_BAL_PARALLEL_DISABLED:-0}" = "1" ]; then
 fi
 if [ "${HIVE_SHARE_SPARSE_TRIE_WITH_BUILDER:-0}" = "1" ]; then
     FLAGS="$FLAGS --engine.share-sparse-trie-with-payload-builder --engine.share-execution-cache-with-payload-builder"
+fi
+
+if [ "$HIVE_SNAP_V2" = "1" ]; then
+    FLAGS="$FLAGS --snap.v2"
 fi
 
 # Launch the main client.
