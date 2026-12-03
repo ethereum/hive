@@ -43,12 +43,25 @@
 #  - [ ] HIVE_MINER_EXTRA             extra-data field to set for newly minted blocks
 #  - [x] HIVE_LOGLEVEL                client loglevel (0-5)
 #  - [x] HIVE_GRAPHQL_ENABLED         enables graphql on port 8545
+#  - [x] HIVE_PARALLEL_STATE_ROOT     set to '1' to enable parallel state-root computation
+#  - [x] HIVE_EAGER_STATE_ROOT        set to '1' to enable eager state-root computation
+#  - [x] HIVE_STO_STATIC_LOOKUP_DISABLED  set to '1' to disable static storage lookup
 
 # Immediately abort the script on any error encountered
 set -e
 
 nimbus="/usr/bin/nimbus executionClient"
 FLAGS="--nat:extip:0.0.0.0 --debug-dynamic-batch-size:true"
+
+if [ "${HIVE_PARALLEL_STATE_ROOT:-0}" = "1" ]; then
+  FLAGS="$FLAGS --debug-parallel-state-root:true"
+fi
+if [ "${HIVE_EAGER_STATE_ROOT:-0}" = "1" ]; then
+  FLAGS="$FLAGS --debug-eager-state-root:true"
+fi
+if [ "${HIVE_STO_STATIC_LOOKUP_DISABLED:-0}" = "1" ]; then
+  FLAGS="$FLAGS --debug-sto-static-lookup:false"
+fi
 
 loglevel=DEBUG
 case "$HIVE_LOGLEVEL" in
@@ -70,17 +83,21 @@ if [ "$HIVE_NETWORK_ID" != "" ]; then
 fi
 
 # Configure the chain.
-jq -f /mapper.jq /genesis.json > /genesis-start.json
 FLAGS="$FLAGS --network:/genesis-start.json"
 
-# Dump genesis.
-if [ "$HIVE_LOGLEVEL" -lt 4 ]; then
-  echo "Supplied genesis state (trimmed, use --sim.loglevel 4 or 5 for full output):"
-  jq 'del(.genesis.alloc[] | select(.balance == "0x123450000000000000000"))' /genesis-start.json
+# Map the genesis and dump it in one jq pass, which saves parsing it twice:
+# jq prints the dump, a marker line, then the mapped genesis, which awk
+# writes to /genesis-start.json.
+if [ "${HIVE_OMIT_GENESIS_ALLOC:-0}" = "1" ] && [ "$HIVE_LOGLEVEL" -lt 4 ]; then
+  echo "Supplied genesis state (alloc omitted, use --sim.loglevel 4 or 5 for full output):"
+  dump='.genesis.alloc |= "\(length) accounts omitted"'
 else
   echo "Supplied genesis state:"
-  cat /genesis-start.json
+  dump='.'
 fi
+jq -r -f <(cat /mapper.jq; echo "| ($dump), \"#hive-genesis#\", .") /genesis.json \
+    | awk 'w { print > "/genesis-start.json"; next } $0 == "#hive-genesis#" { w = 1; next } { print }'
+[ "${PIPESTATUS[0]}" -eq 0 ]
 
 # Don't immediately abort, some imports are meant to fail
 set +e
