@@ -191,12 +191,12 @@ func (s *markdownSuite) toMarkdown(simName string) (string, error) {
 
 	if len(categoryBuilder) > 1 {
 		for _, category := range categories {
-			if category == "" {
-				category = "Other"
-			}
 			contentBuilder, ok := categoryBuilder[category]
 			if !ok {
 				continue
+			}
+			if category == "" {
+				category = "Other"
 			}
 			headerBuilder.WriteString(fmt.Sprintf("## Category: %s\n\n", category))
 			headerBuilder.WriteString(contentBuilder.String())
