@@ -49,6 +49,9 @@ OSAKA_TS=${HIVE_OSAKA_TIMESTAMP:-}
 BPO1_TS=${HIVE_BPO1_TIMESTAMP:-}
 BPO2_TS=${HIVE_BPO2_TIMESTAMP:-}
 AMSTERDAM_TS=${HIVE_AMSTERDAM_TIMESTAMP:-}
+# Bogota, Hegota's EL fork (spec 032 FR-012): hive's go-ethereum mapper.jq maps it to bogotaTime. fukuii runs
+# it with Amsterdam's rules until EIP-8141 lands, and refuses to start if it comes without HIVE_AMSTERDAM_TIMESTAMP.
+BOGOTA_TS=${HIVE_BOGOTA_TIMESTAMP:-}
 
 # go-ethereum's --miner.gaslimit. hive's rpc-compat simulator sets this explicitly
 # ("Match execution-apis' Geth default so all clients build the same next-block gas
@@ -156,6 +159,12 @@ FLAGS="$FLAGS -Dfukuii.blockchains.hive.petersburg-block-number=$PETERSBURG"
 FLAGS="$FLAGS -Dfukuii.blockchains.hive.istanbul-block-number=$ISTANBUL"
 FLAGS="$FLAGS -Dfukuii.blockchains.hive.muir-glacier-block-number=$MUIRGLACIER"
 FLAGS="$FLAGS -Dfukuii.blockchains.hive.berlin-block-number=$BERLIN"
+# London (spec 032 FR-008): its own key, london-block-number. hive builds this adapter FROM
+# chipprbots/fukuii:latest, which may predate the key and read London from olympia-block-number, so
+# London goes under both keys with one value: an older image reads the alias and ignores the new key;
+# a newer one accepts the two when they agree (one deprecation warning). Drop the second line only
+# once every image hive builds knows london-block-number (backlog B-702).
+FLAGS="$FLAGS -Dfukuii.blockchains.hive.london-block-number=$LONDON"
 FLAGS="$FLAGS -Dfukuii.blockchains.hive.olympia-block-number=$LONDON"
 
 # Terminal total difficulty: only set when the hive sim explicitly provides one.
@@ -177,6 +186,7 @@ fi
 [ -n "$BPO1_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.bpo1-timestamp=$BPO1_TS"
 [ -n "$BPO2_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.bpo2-timestamp=$BPO2_TS"
 [ -n "$AMSTERDAM_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.amsterdam-timestamp=$AMSTERDAM_TS"
+[ -n "$BOGOTA_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.bogota-timestamp=$BOGOTA_TS"
 
 # EIP-7840 blob schedule (#1637): target/max blobs per block and the blob base-fee update fraction per
 # fork. hive exports these next to the timestamps (forkenv.json); hive-chain.conf carries the same
