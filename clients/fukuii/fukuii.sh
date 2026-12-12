@@ -48,9 +48,17 @@ OSAKA_TS=${HIVE_OSAKA_TIMESTAMP:-}
 # reject with "wrong fork ID in status".
 BPO1_TS=${HIVE_BPO1_TIMESTAMP:-}
 BPO2_TS=${HIVE_BPO2_TIMESTAMP:-}
+# BPO3, the next free blob-parameter-only slot after BPO2. The EELS consume simulators export it for the
+# blob-schedule scenario networks they fill after Amsterdam: AmsterdamBPOIncrease/Decrease, BogotaBPOIncrease/
+# Decrease and the *ToBPO{Increase,Decrease}AtTime15k transitions (execution-specs forks.py add_bpo_scenarios,
+# ruleset_name "BPO<first free slot>", which is 3 for every fork built on BPO2). Unmapped, those tests ran at
+# BPO2's blob parameters. hive's go-ethereum mapper.jq maps it to bpo3Time.
+BPO3_TS=${HIVE_BPO3_TIMESTAMP:-}
 AMSTERDAM_TS=${HIVE_AMSTERDAM_TIMESTAMP:-}
-# Bogota, Hegota's EL fork (spec 032 FR-012): hive's go-ethereum mapper.jq maps it to bogotaTime. fukuii runs
-# it with Amsterdam's rules until EIP-8141 lands, and refuses to start if it comes without HIVE_AMSTERDAM_TIMESTAMP.
+# Bogota, Hegota's EL fork (spec 032 FR-012, spec 033): hive's go-ethereum mapper.jq maps it to bogotaTime.
+# fukuii refuses to start if it comes without HIVE_AMSTERDAM_TIMESTAMP. The EELS consume simulators export it
+# for the Bogota network (0) and AmsterdamToBogotaAtTime15k (15000); hegota-devnet-0 needs no other per-EIP
+# variable: the EIP-8483 predeploy addresses are fork constants, and the predeploys are in the fixture genesis.
 BOGOTA_TS=${HIVE_BOGOTA_TIMESTAMP:-}
 
 # go-ethereum's --miner.gaslimit. hive's rpc-compat simulator sets this explicitly
@@ -187,14 +195,19 @@ fi
 [ -n "$BPO2_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.bpo2-timestamp=$BPO2_TS"
 [ -n "$AMSTERDAM_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.amsterdam-timestamp=$AMSTERDAM_TS"
 [ -n "$BOGOTA_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.bogota-timestamp=$BOGOTA_TS"
+[ -n "$BPO3_TS" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.bpo3-timestamp=$BPO3_TS"
 
 # EIP-7840 blob schedule (#1637): target/max blobs per block and the blob base-fee update fraction per
 # fork. hive exports these next to the timestamps (forkenv.json); hive-chain.conf carries the same
 # defaults go-ethereum's mapper.jq falls back to. HIVE_OSAKA_BLOB_* is deliberately NOT mapped:
 # go-ethereum master has no osaka entry (Osaka inherits Prague's), so it ignores those values, and
 # fukuii's loader refuses an osaka entry that differs from Prague's - mapping it could only turn a
-# hive-side mismatch into a client that does not start. Names are spelled out (no loop) so
-# HiveAdapterForkEnvSpec can check each against what hive exports.
+# hive-side mismatch into a client that does not start. HIVE_BOGOTA_BLOB_* is not mapped for the same
+# reason: the EELS simulators export it (execution-specs ruleset.py drops only HIVE_AMSTERDAM_BLOB_*), but
+# go-ethereum's mapper.jq has no bogota entry and Bogota inherits BPO2's parameters (14/21/11684671 in
+# hegota-devnet-0, the values it exports). bpo3 has no hive-chain.conf default: a simulator that sets
+# HIVE_BPO3_TIMESTAMP without HIVE_BPO3_BLOB_* gets a client that refuses to start, rather than guessed
+# values. Names are spelled out (no loop) so HiveAdapterForkEnvSpec can check each against what hive exports.
 blob_param() { # $1 = fork, $2 = key, $3 = value
     [ -n "$3" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.blob-schedule.$1.$2=$3"
     return 0
@@ -211,6 +224,9 @@ blob_param bpo1 base-fee-update-fraction "${HIVE_BPO1_BLOB_BASE_FEE_UPDATE_FRACT
 blob_param bpo2 target "${HIVE_BPO2_BLOB_TARGET:-}"
 blob_param bpo2 max "${HIVE_BPO2_BLOB_MAX:-}"
 blob_param bpo2 base-fee-update-fraction "${HIVE_BPO2_BLOB_BASE_FEE_UPDATE_FRACTION:-}"
+blob_param bpo3 target "${HIVE_BPO3_BLOB_TARGET:-}"
+blob_param bpo3 max "${HIVE_BPO3_BLOB_MAX:-}"
+blob_param bpo3 base-fee-update-fraction "${HIVE_BPO3_BLOB_BASE_FEE_UPDATE_FRACTION:-}"
 
 # EIP-6110 deposit contract address, as declared by the fixture genesis (see above).
 [ -n "$DEPOSIT_CONTRACT" ] && FLAGS="$FLAGS -Dfukuii.blockchains.hive.deposit-contract-address=$DEPOSIT_CONTRACT"
