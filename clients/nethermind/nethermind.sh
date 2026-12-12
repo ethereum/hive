@@ -41,6 +41,7 @@
 #  - HIVE_SYNC_LOOP_INTERVAL_MS  sync mode selector interval in ms (test-only tuning)
 #  - HIVE_FLATDB_DISABLED      set to '1' to use the Patricia-trie state database
 #  - HIVE_STATEDB_KEY_SCHEME   state database key scheme: Hash or HalfPath (default: client default)
+#  - HIVE_RPC_GAS_CAP          RPC gas cap of eth_call and similar methods (default: 50000000)
 #
 # These variables are not supported by Nethermind:
 #

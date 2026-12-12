@@ -46,6 +46,7 @@
 #  - HIVE_ENGINE_MAX_REORG_DEPTH  engine API reorg depth limit (0 = unlimited)
 #  - HIVE_KZG_FAST_SETUP          set to '1' to initialize the KZG library on first use (test-only tuning)
 #  - HIVE_STATE_SCHEME            state storage scheme: hash or path (default: path)
+#  - HIVE_RPC_GAS_CAP             RPC gas cap of eth_call and similar methods
 
 # Immediately abort the script on any error encountered
 set -e
@@ -171,6 +172,9 @@ if [ "$HIVE_MINER_EXTRA" != "" ]; then
 fi
 if [ "$HIVE_TARGET_GAS_LIMIT" != "" ]; then
     FLAGS="$FLAGS --miner.gaslimit $HIVE_TARGET_GAS_LIMIT"
+fi
+if [ "$HIVE_RPC_GAS_CAP" != "" ]; then
+    FLAGS="$FLAGS --rpc.gascap=$HIVE_RPC_GAS_CAP"
 fi
 
 # Configure RPC.

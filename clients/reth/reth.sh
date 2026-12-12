@@ -28,6 +28,7 @@
 #  - HIVE_BAL_PARALLEL_DISABLED  set to '1' to disable BAL parallel execution and state roots
 #  - HIVE_SHARE_SPARSE_TRIE_WITH_BUILDER  set to '1' to share the sparse trie and execution cache with the builder
 #  - HIVE_SNAP_V2              set to 1 to enable experimental snap/2
+#  - HIVE_RPC_GAS_CAP          RPC gas cap of eth_call and similar methods
 #
 # These flags are NOT supported by reth
 #
@@ -145,6 +146,9 @@ fi
 #fi
 if [ "$HIVE_TARGET_GAS_LIMIT" != "" ]; then
     FLAGS="$FLAGS --builder.gaslimit $HIVE_TARGET_GAS_LIMIT"
+fi
+if [ "$HIVE_RPC_GAS_CAP" != "" ]; then
+    FLAGS="$FLAGS --rpc.gascap=$HIVE_RPC_GAS_CAP"
 fi
 
 # Import clique signing key.
