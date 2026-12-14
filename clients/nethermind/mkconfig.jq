@@ -143,7 +143,7 @@ def base_config:
       "Enabled": true,
       "Host": "0.0.0.0",
       "Port": 8545,
-      "GasCap": 50000000,
+      "GasCap": ((env.HIVE_RPC_GAS_CAP // "") | if . == "" then 50000000 else tonumber end),
       "WebSocketsPort": 8546,
     },
     "Network": {
