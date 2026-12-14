@@ -43,6 +43,7 @@
 #  - [ ] HIVE_MINER_EXTRA             extra-data field to set for newly minted blocks
 #  - [x] HIVE_LOGLEVEL                client loglevel (0-5)
 #  - [x] HIVE_GRAPHQL_ENABLED         enables graphql on port 8545
+#  - [x] HIVE_RPC_GAS_CAP             RPC gas cap of eth_call and similar methods
 #  - [x] HIVE_PARALLEL_STATE_ROOT     set to '1' to enable parallel state-root computation
 #  - [x] HIVE_EAGER_STATE_ROOT        set to '1' to enable eager state-root computation
 #  - [x] HIVE_STO_STATIC_LOOKUP_DISABLED  set to '1' to disable static storage lookup
@@ -125,6 +126,9 @@ set -e
 FLAGS="$FLAGS --http-address:0.0.0.0 --http-port:8545"
 FLAGS="$FLAGS --rpc --rpc-api:eth,debug,admin"
 FLAGS="$FLAGS --ws --ws-api:eth,debug,admin"
+if [ "$HIVE_RPC_GAS_CAP" != "" ]; then
+  FLAGS="$FLAGS --rpc-gas-cap:$HIVE_RPC_GAS_CAP"
+fi
 
 # Configure graphql
 if [ "$HIVE_GRAPHQL_ENABLED" != "" ]; then
