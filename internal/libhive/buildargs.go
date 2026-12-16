@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -52,13 +53,16 @@ func CheckSimulatorBuildArgs(inv *Inventory, list []SimulatorDesignator, args ma
 	return nil
 }
 
+// lineContinuation matches a backslash that joins a Dockerfile line with the next one.
+var lineContinuation = regexp.MustCompile(`\\[ \t]*\r?\n`)
+
 // dockerfileArgs returns the names declared by ARG instructions in a Dockerfile.
 func dockerfileArgs(path string) (map[string]bool, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	text := strings.ReplaceAll(string(content), "\\\n", " ")
+	text := lineContinuation.ReplaceAllString(string(content), " ")
 	names := make(map[string]bool)
 	for _, line := range strings.Split(text, "\n") {
 		fields := strings.Fields(line)

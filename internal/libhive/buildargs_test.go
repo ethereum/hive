@@ -12,7 +12,7 @@ func TestCheckSimulatorBuildArgs(t *testing.T) {
 	dockerfiles := map[string]string{
 		"engine/Dockerfile":     "ARG image=x\nARG tag\nFROM ${image}:${tag}\narg fixtures= \\\n  branch\n",
 		"engine/Dockerfile.git": "FROM scratch\nARG branch=main\n",
-		"blobs/Dockerfile":      "ARG tag\nARG fork=Prague\nFROM scratch\n",
+		"blobs/Dockerfile":      "ARG tag\r\nARG fork=Prague \\ \r\n  stage\r\nFROM scratch\r\n",
 	}
 	for name, content := range dockerfiles {
 		sim, _, _ := strings.Cut(name, "/")
@@ -49,6 +49,12 @@ func TestCheckSimulatorBuildArgs(t *testing.T) {
 			name:    "own typo",
 			list:    []SimulatorDesignator{{Simulator: "engine", DockerfileExt: "git", BuildArgs: map[string]string{"tag": "v1"}}},
 			wantErr: `simulator engine: Dockerfile.git doesn't declare build arg "tag"`,
+		},
+		{name: "continuation", list: []SimulatorDesignator{blobs}, args: map[string]string{"stage": "x"}},
+		{
+			name:    "own arg of other simulator",
+			list:    []SimulatorDesignator{engine, {Simulator: "blobs", BuildArgs: map[string]string{"fixtures": "f"}}},
+			wantErr: `simulator blobs: Dockerfile doesn't declare build arg "fixtures"`,
 		},
 		{
 			name:    "missing dockerfile",
