@@ -117,7 +117,9 @@ configuration file; a selected simulator that has an entry in the file uses that
 `dockerfile` and `build_args`, any other simulator its defaults. A file therefore only
 needs entries for the simulators whose build it changes. Repeated `--sim.buildarg
 NAME=VALUE` options apply to every selected simulator and override matching arguments from
-the file. The simulator's `hive_context.txt`, if present, still determines its build
+the file. Hive exits with an error if a simulator's `build_args` name an argument its
+Dockerfile doesn't declare with `ARG`, or if a `--sim.buildarg` is declared by none of the
+selected simulators. The simulator's `hive_context.txt`, if present, still determines its build
 context. In `--dev` mode, simulators are not built or run. A file without client entries
 leaves client selection to `--client`.
 

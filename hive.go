@@ -141,6 +141,9 @@ Otherwise, it looks for files in the $HOME directory:
 		slog.Warn("--sim and configured simulators are ignored when using --dev mode")
 		simList = nil
 	}
+	if err := libhive.CheckSimulatorBuildArgs(&inv, simList, simBuildArgs); err != nil {
+		fatal(err)
+	}
 	simList = applySimBuildArgs(simList, simBuildArgs)
 	if *simTestExact && *simTestPattern != "" {
 		pattern := "^" + regexp.QuoteMeta(*simTestPattern) + "$"
