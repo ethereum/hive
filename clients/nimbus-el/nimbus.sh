@@ -122,9 +122,18 @@ fi
 set -e
 
 # Configure RPC
+apis=eth,debug,admin
+# Nimbus exits on unknown APIs, and --help omits trace even on builds that
+# support it. Check for a method from each namespace in the installed binary.
+if LC_ALL=C grep -aFq testing_buildBlockV1 /usr/bin/nimbus; then
+  apis="$apis,testing"
+fi
+if LC_ALL=C grep -aFq trace_replayBlockTransactions /usr/bin/nimbus; then
+  apis="$apis,trace"
+fi
 FLAGS="$FLAGS --http-address:0.0.0.0 --http-port:8545"
-FLAGS="$FLAGS --rpc --rpc-api:eth,debug,admin"
-FLAGS="$FLAGS --ws --ws-api:eth,debug,admin"
+FLAGS="$FLAGS --rpc --rpc-api:$apis"
+FLAGS="$FLAGS --ws --ws-api:$apis"
 
 # Configure graphql
 if [ "$HIVE_GRAPHQL_ENABLED" != "" ]; then
