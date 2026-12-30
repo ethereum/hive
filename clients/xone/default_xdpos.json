@@ -1,0 +1,56 @@
+{
+  "period": 2,
+  "epoch": 900,
+  "reward": 7125,
+  "rewardCheckpoint": 900,
+  "gap": 450,
+  "foudationWalletAddr": "0x4f288181b1d1aa599c6d7629f1168d46d5f96338",
+  "SkipV1Validation": false,
+  "v2": {
+    "switchBlock": 2700,
+    "config": {
+      "maxMasternodes": 108,
+      "maxProtectorNodes": 0,
+      "maxObserverNodes": 0,
+      "switchRound": 0,
+      "minePeriod": 2,
+      "timeoutSyncThreshold": 3,
+      "timeoutPeriod": 10,
+      "certificateThreshold": 0.667,
+      "masternodeReward": 0,
+      "protectorReward": 0,
+      "observerReward": 0,
+      "minimumMinerBlockPerEpoch": 0,
+      "limitPenaltyEpoch": 0,
+      "minimumSigningTx": 0,
+      "expTimeoutConfig": {
+        "base": 0,
+        "maxExponent": 0
+      }
+    },
+    "allConfigs": {
+      "0": {
+        "maxMasternodes": 108,
+        "maxProtectorNodes": 0,
+        "maxObserverNodes": 0,
+        "switchRound": 0,
+        "minePeriod": 2,
+        "timeoutSyncThreshold": 3,
+        "timeoutPeriod": 10,
+        "certificateThreshold": 0.667,
+        "masternodeReward": 0,
+        "protectorReward": 0,
+        "observerReward": 0,
+        "minimumMinerBlockPerEpoch": 0,
+        "limitPenaltyEpoch": 0,
+        "minimumSigningTx": 0,
+        "expTimeoutConfig": {
+          "base": 0,
+          "maxExponent": 0
+        }
+      }
+    },
+    "switchEpoch": 3
+  },
+  "maxMasternodesV2": 0
+}

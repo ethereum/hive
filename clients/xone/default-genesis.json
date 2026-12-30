@@ -1,0 +1,91 @@
+{
+  "config": {
+    "chainId": 1337,
+    "homesteadBlock": 0,
+    "eip150Block": 0,
+    "eip155Block": 0,
+    "eip158Block": 0,
+    "byzantiumBlock": 0,
+    "constantinopleBlock": 999999999,
+    "istanbulBlock": 999999999,
+    "berlinBlock": 999999999,
+    "londonBlock": 999999999,
+    "tip2019Block": 999999999,
+    "tipSigningBlock": 999999999,
+    "tipRandomizeBlock": 999999999,
+    "tipNoHalvingMNRewardBlock": 999999999,
+    "tipXDCXBlock": 999999999,
+    "tipXDCXCancellationFeeBlock": 999999999,
+    "tipTRC21FeeBlock": 999999999,
+    "gas50xBlock": 999999999,
+    "tipXDCXMinerDisableBlock": 999999999,
+    "tipXDCXReceiverDisableBlock": 999999999,
+    "XDPoS": {
+      "period": 2,
+      "epoch": 900,
+      "reward": 7125,
+      "rewardCheckpoint": 900,
+      "gap": 450,
+      "foudationWalletAddr": "0x4f288181b1d1aa599c6d7629f1168d46d5f96338",
+      "SkipV1Validation": false,
+      "v2": {
+        "switchBlock": 2700,
+        "config": {
+          "maxMasternodes": 108,
+          "maxProtectorNodes": 0,
+          "maxObserverNodes": 0,
+          "switchRound": 0,
+          "minePeriod": 2,
+          "timeoutSyncThreshold": 3,
+          "timeoutPeriod": 10,
+          "certificateThreshold": 0.667,
+          "masternodeReward": 0,
+          "protectorReward": 0,
+          "observerReward": 0,
+          "minimumMinerBlockPerEpoch": 0,
+          "limitPenaltyEpoch": 0,
+          "minimumSigningTx": 0,
+          "expTimeoutConfig": {
+            "base": 0,
+            "maxExponent": 0
+          }
+        },
+        "allConfigs": {
+          "0": {
+            "maxMasternodes": 108,
+            "maxProtectorNodes": 0,
+            "maxObserverNodes": 0,
+            "switchRound": 0,
+            "minePeriod": 2,
+            "timeoutSyncThreshold": 3,
+            "timeoutPeriod": 10,
+            "certificateThreshold": 0.667,
+            "masternodeReward": 0,
+            "protectorReward": 0,
+            "observerReward": 0,
+            "minimumMinerBlockPerEpoch": 0,
+            "limitPenaltyEpoch": 0,
+            "minimumSigningTx": 0,
+            "expTimeoutConfig": {
+              "base": 0,
+              "maxExponent": 0
+            }
+          }
+        },
+        "switchEpoch": 3
+      },
+      "maxMasternodesV2": 0
+    }
+  },
+  "difficulty": "0x1",
+  "gasLimit": "0x47b760",
+  "alloc": {},
+  "nonce": "0x0",
+  "timestamp": "0x0",
+  "extraData": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "mixHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "coinbase": "0x0000000000000000000000000000000000000000",
+  "number": "0x0",
+  "gasUsed": "0x0",
+  "parentHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+}

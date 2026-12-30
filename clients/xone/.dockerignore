@@ -1,0 +1,11 @@
+*
+!Dockerfile
+!Dockerfile.git
+!Dockerfile.local
+!xone.sh
+!enode.sh
+!mapper.py
+!default_xdpos.json
+!default-genesis.json
+!hive.yaml
+!xone
