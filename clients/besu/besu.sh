@@ -41,6 +41,7 @@
 #  - HIVE_DATA_STORAGE_FORMAT  trie storage format: BONSAI, FOREST or X_BONSAI_ARCHIVE (default: BONSAI)
 #  - HIVE_BONSAI_PARALLEL_STATE_ROOT_DISABLED  set to '1' to disable parallel state-root computation
 #  - HIVE_BONSAI_FULL_FLAT_DB_DISABLED  set to '1' to disable the Bonsai full flat database
+#  - HIVE_RPC_GAS_CAP          RPC gas cap of eth_call and similar methods (default: 50000000)
 #
 # These flags are not supported by the Besu hive client
 #
@@ -145,7 +146,7 @@ fi
 if [ "$HIVE_TARGET_GAS_LIMIT" != "" ]; then
     FLAGS="$FLAGS --target-gas-limit=$HIVE_TARGET_GAS_LIMIT"
 fi
-FLAGS="$FLAGS --min-gas-price=1 --tx-pool-price-bump=0 --rpc-gas-cap=50000000"
+FLAGS="$FLAGS --min-gas-price=1 --tx-pool-price-bump=0 --rpc-gas-cap=${HIVE_RPC_GAS_CAP:-50000000}"
 
 # Configure peer-to-peer networking.
 if [ "$HIVE_BOOTNODE" != "" ]; then

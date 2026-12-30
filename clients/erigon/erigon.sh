@@ -25,6 +25,7 @@
 #  - HIVE_MINER_EXTRA          extra-data field to set for newly minted blocks
 #  - HIVE_PARALLEL_COMMITMENT_DISABLED  set to '1' to use sequential commitment
 #  - HIVE_SERIAL_EXEC          set to '1' to use serial execution
+#  - HIVE_RPC_GAS_CAP          RPC gas cap of eth_call and similar methods
 #
 # These flags are NOT supported by Erigon
 #
@@ -144,6 +145,9 @@ if [ "$HIVE_MINER_EXTRA" != "" ]; then
 fi
 if [ "$HIVE_TARGET_GAS_LIMIT" != "" ]; then
     FLAGS="$FLAGS --miner.gaslimit $HIVE_TARGET_GAS_LIMIT"
+fi
+if [ "$HIVE_RPC_GAS_CAP" != "" ]; then
+    FLAGS="$FLAGS --rpc.gascap=$HIVE_RPC_GAS_CAP"
 fi
 
 # Import clique signing key.

@@ -3,6 +3,7 @@
 # This script can be configured using the following environment variables:
 #
 #  - HIVE_BAL_PARALLEL_DISABLED  set to '1' to disable BAL parallel execution and trie computation
+#  - HIVE_RPC_GAS_CAP            RPC gas cap of eth_call and similar methods
 #
 # Immediately abort the script on any error encountered
 set -ex
@@ -117,6 +118,9 @@ if [ "$HIVE_MINER_EXTRA" != "" ]; then
 fi
 if [ "$HIVE_TARGET_GAS_LIMIT" != "" ]; then
     FLAGS="$FLAGS --builder.gas-limit $HIVE_TARGET_GAS_LIMIT"
+fi
+if [ "$HIVE_RPC_GAS_CAP" != "" ]; then
+    FLAGS="$FLAGS --rpc.gascap=$HIVE_RPC_GAS_CAP"
 fi
 
 # Import clique signing key.
