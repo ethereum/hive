@@ -3,6 +3,7 @@ package hivesim
 import (
 	"bytes"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/ethereum/hive/internal/simapi"
@@ -90,6 +91,41 @@ func TestSuiteDocsGen(t *testing.T) {
 	for _, expFile := range []string{"TESTS.md", "TESTS-SUITE1.md", "suite2/TESTS.md"} {
 		if !tw.Contains(expFile) {
 			t.Fatalf("expected file %s not found", expFile)
+		}
+	}
+}
+
+func TestSuiteDocsUncategorizedTests(t *testing.T) {
+	suite := &markdownSuite{
+		TestRequest: simapi.TestRequest{
+			Name:        "suite",
+			Description: `This is a description of suite.`,
+		},
+		tests: map[TestID]*markdownTestCase{
+			1: {
+				Name:        "categorized",
+				Category:    "Category A",
+				Description: `This test has a category.`,
+			},
+			2: {
+				Name:        "uncategorized",
+				Description: `This test has no category.`,
+			},
+		},
+	}
+	markdown, err := suite.toMarkdown("sim")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"- [Other](#category-other)",
+		"## Category: Category A",
+		"### - categorized",
+		"## Category: Other",
+		"### - uncategorized",
+	} {
+		if !strings.Contains(markdown, want) {
+			t.Errorf("markdown does not contain %q:\n%s", want, markdown)
 		}
 	}
 }
